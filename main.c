@@ -1,3 +1,8 @@
+//Artur Gomes da Silva - 04211629
+// Eduardo Francisco Matos da Silva - 04213023
+//João Adriel Ferreira Ribeiro - 04208597
+//Jose Lucas de Oliveira Leite - 04208290
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -14,9 +19,50 @@ void LimparTela(void) {
 }
 
 //função para limpar o buffer de entrada pois queria que em determinado momento do programa o usuario clicasse enter para prosseguir mas o buffer de entrada quase sempre ta cheio, então antes de eu pedir pro usuario clicar enter eu limpo o buffer de entrada
-void LimparBufferEntrada(){
+void LimparBufferEntrada(void){
     int caractere;
     while ((caractere = getchar()) != '\n' && caractere != EOF);
+}
+
+int LerInt(void){
+    int valor, retorno;
+    while ((retorno = scanf("%d", &valor)) != 1){
+        if (retorno == EOF) exit(0);
+        LimparBufferEntrada();
+        printf("Entrada invalida! Digite um numero inteiro: ");
+    }
+    LimparBufferEntrada();
+    return valor;
+}
+
+double LerDouble(void){
+    double valor;
+    int retorno;
+    while ((retorno = scanf("%lf", &valor)) != 1){
+        if (retorno == EOF) exit(0);
+        LimparBufferEntrada();
+        printf("Entrada invalida! Digite um numero: ");
+    }
+    LimparBufferEntrada();
+    return valor;
+}
+
+void LerTexto(char *destino, int tamanho){
+    if (fgets(destino, tamanho, stdin) == NULL){
+        destino[0] = '\0';
+        return;
+    }
+    if (strchr(destino, '\n') == NULL){
+        LimparBufferEntrada();
+    } else {
+        destino[strcspn(destino, "\n")] = '\0';
+    }
+}
+
+//pausa ate o usuario apertar Enter (o buffer ja esta limpo gracas as funcoes de leitura acima)
+void Pausar(void){
+    printf("\nPressione Enter para continuar...");
+    getchar();
 }
 
 typedef struct {
@@ -24,7 +70,7 @@ typedef struct {
     int matricula;
     int idade;
     double notas[4];
-    char situacao[15]; // MUDANÇA: aumentado de 10 para 15 para evitar estourar o limite de caracteres
+    char situacao[15]; 
 }Aluno;
 
 //funcao para aumentar a capacidade do vetor dinamico ele é bool para retornar se deu certo ou nao, assim como o VerificarCapacidade()
@@ -103,18 +149,18 @@ void CadastrarAluno(int *alunosCadastrados, Aluno *aluno, int numeroOrdem){
     int novaMatricula, novaIdade;
     double novaNota;
 
-    getchar();
     printf("Digite o nome do(a) aluno(a):\n");
-    fgets(aluno[i].nome, 50, stdin);
-    aluno[i].nome[strcspn(aluno[i].nome, "\n")] = '\0';
+    LerTexto(aluno[i].nome, 50);
 
     bool matriculaValida = false, idadeValida = false, notaValida = false;
 
     do{
         printf("Digite a matricula dele(a):\n");
-        scanf("%d", &novaMatricula);
+        novaMatricula = LerInt();
 
-        if (VerificarMatricula(*alunosCadastrados, aluno, novaMatricula)){
+        if (novaMatricula <= 0){
+            printf("[ERRO] A matricula deve ser maior que zero\n");
+        }else if (VerificarMatricula(*alunosCadastrados, aluno, novaMatricula)){
             aluno[i].matricula = novaMatricula;
             matriculaValida = true;
         }else{
@@ -124,22 +170,22 @@ void CadastrarAluno(int *alunosCadastrados, Aluno *aluno, int numeroOrdem){
 
     do{
         printf("Digite a idade do(a) aluno(a):\n");
-        scanf("%d", &novaIdade);
+        novaIdade = LerInt();
         
         if (VerificarIdade(novaIdade)){
             aluno[i].idade = novaIdade;
             idadeValida = true;
         }else{
-            printf("Digite uma idade valia!\n");
+            printf("Digite uma idade valida!\n");
         }
         
     } while (!idadeValida);
     
     for (int j = 0; j < 4; j++){
-        notaValida = false; // MUDANÇA: reseta a flag a cada nota
+        notaValida = false; 
         do{
             printf("Digite a %d nota do(a) aluno(a):\n", (j+1));
-            scanf("%lf", &novaNota);
+            novaNota = LerDouble();
             if (VerificarNota(novaNota)){
                 aluno[i].notas[j] = novaNota;
                 notaValida = true;
@@ -149,7 +195,7 @@ void CadastrarAluno(int *alunosCadastrados, Aluno *aluno, int numeroOrdem){
         } while (!notaValida);
     }
     
-    AtualizarSituacao(aluno, i); // MUDANÇA: define a situacao inicial apos cadastrar as notas
+    AtualizarSituacao(aluno, i);
 
     (*alunosCadastrados)++;
 }
@@ -157,7 +203,7 @@ void CadastrarAluno(int *alunosCadastrados, Aluno *aluno, int numeroOrdem){
 //funcao para listar os alunos ja cadastrados
 void ListarAlunos(Aluno *aluno, int alunosCadastrados){
     for (int i = 0; i < alunosCadastrados; i++){
-        // MUDANÇA: exibe a situacao do aluno na listagem
+        
         printf("\n--- Aluno %d ---\n Matricula: %d\n Nome: %s\n Idade: %d\n Situacao: %s\n", (i + 1), aluno[i].matricula, aluno[i].nome, aluno[i].idade, aluno[i].situacao);
         printf("Notas: \n");
         for (int j = 0; j < 4; j++){
@@ -185,37 +231,34 @@ void EditarAluno(Aluno *aluno, int indice){
     
     do{
         printf("[1]Nome\n [2]Idade\n [3]Notas\n [0] Sair\n O que voce deseja editar do aluno?");
-        scanf("%d", &opcao);
+        opcao = LerInt();
         switch (opcao){
-            //muda o nome
+            
         case 1:{
             printf("Nome atual: %s\n Novo nome: ", aluno[indice].nome);
             
-            getchar();
-            fgets(aluno[indice].nome, 50, stdin);
-            aluno[indice].nome[strcspn(aluno[indice].nome, "\n")] = '\0';
+            LerTexto(aluno[indice].nome, 50);
             
             printf("\nOk, novo nome: %s", aluno[indice].nome);
             
-            printf("\nPressione Enter para continuar...");
-            getchar();
+            Pausar();
             LimparTela();
 
             break;
         }
-            //muda a idade
+           
         case 2:{
             validaIdade = false;
             do{
                 printf("Idade atual: %d\n Nova idade: ", aluno[indice].idade);
 
-                scanf("%d", &novaIdade);
+                novaIdade = LerInt();
 
                 if (VerificarIdade(novaIdade)){
                     aluno[indice].idade = novaIdade;
                     validaIdade = true;
                 }else{
-                    printf("Digita uma idade valida!");
+                    printf("Digite uma idade valida!\n");
                 }
 
                 
@@ -223,26 +266,24 @@ void EditarAluno(Aluno *aluno, int indice){
             
             printf("\n Ok, nova idade: %d", aluno[indice].idade);
             
-            LimparBufferEntrada();
-            printf("\nPressione Enter para continuar...");
-            getchar();
+            Pausar();
             LimparTela();
             
             break;
         }
-            //muda as notas
+            
         case 3:{
             do{  
                 printf("\n[1] Nota 1\n [2] Nota 2\n [3] Nota 3\n [4] Nota 4\n [5] Todas\n [0] Sair\n Qual deseja alterar? ");
-                scanf("%d", &opcNota);
+                opcNota = LerInt();
                 
                 switch (opcNota){
-                    //muda a primeira nota
+                    
                     case 1:{
                         validaNota = false;
                         do{
                             printf("\nPrimeira nota atual: %.2lf\n Nova nota: ", aluno[indice].notas[0]);
-                            scanf("%lf", &novaNota);
+                            novaNota = LerDouble();
                             if (VerificarNota(novaNota)){
                                 aluno[indice].notas[0] = novaNota;
                                 validaNota = true;
@@ -255,18 +296,16 @@ void EditarAluno(Aluno *aluno, int indice){
                         AtualizarSituacao(aluno, indice); 
                         printf("\n Ok, Nova primeira nota: %.2lf\n Situacao atual: %s", aluno[indice].notas[0], aluno[indice].situacao);
                         
-                        LimparBufferEntrada();
-                        printf("\nPressione Enter para continuar...");
-                        getchar();
+                        Pausar();
                         LimparTela();
                         break;
                     }
-                    //muda a segunda nota
+                    
                     case 2:{
                         validaNota = false;
                         do{
                             printf("\nSegunda nota atual: %.2lf\n Nova nota: ", aluno[indice].notas[1]);
-                            scanf("%lf", &novaNota);
+                            novaNota = LerDouble();
                             if (VerificarNota(novaNota)){
                                 aluno[indice].notas[1] = novaNota;
                                 validaNota = true;
@@ -279,18 +318,16 @@ void EditarAluno(Aluno *aluno, int indice){
                         AtualizarSituacao(aluno, indice); 
                         printf("\n Ok, Nova segunda nota: %.2lf\n Situacao atual: %s", aluno[indice].notas[1], aluno[indice].situacao);
                         
-                        LimparBufferEntrada();
-                        printf("\nPressione Enter para continuar...");
-                        getchar();
+                        Pausar();
                         LimparTela();
                         break;
                     }
-                    //muda a terceira nota
+                    
                     case 3:{
                         validaNota = false;
                         do{
                             printf("\nTerceira nota atual: %.2lf\n Nova nota: ", aluno[indice].notas[2]);
-                            scanf("%lf", &novaNota);
+                            novaNota = LerDouble();
                             if (VerificarNota(novaNota)){
                                 aluno[indice].notas[2] = novaNota;
                                 validaNota = true;
@@ -303,18 +340,16 @@ void EditarAluno(Aluno *aluno, int indice){
                         AtualizarSituacao(aluno, indice); 
                         printf("\n Ok, Nova terceira nota: %.2lf\n Situacao atual: %s", aluno[indice].notas[2], aluno[indice].situacao);
                         
-                        LimparBufferEntrada();
-                        printf("\nPressione Enter para continuar...");
-                        getchar();
+                        Pausar();
                         LimparTela();
                         break;
                     }
-                    //muda a quarta nota
+                    
                     case 4:{
                         validaNota = false;
                         do{
                             printf("\nQuarta nota atual: %.2lf\n Nova nota: ", aluno[indice].notas[3]);
-                            scanf("%lf", &novaNota);
+                            novaNota = LerDouble();
                             if (VerificarNota(novaNota)){
                                 aluno[indice].notas[3] = novaNota;
                                 validaNota = true;
@@ -327,19 +362,17 @@ void EditarAluno(Aluno *aluno, int indice){
                         AtualizarSituacao(aluno, indice); 
                         printf("\n Ok, Nova quarta nota: %.2lf\n Situacao atual: %s", aluno[indice].notas[3], aluno[indice].situacao);
                         
-                        LimparBufferEntrada();
-                        printf("\nPressione Enter para continuar...");
-                        getchar();
+                        Pausar();
                         LimparTela();
                         break;
                     }
-                    //muda todas as notas
+                   
                     case 5:{
                         for (int i = 0; i < 4; i++){
                             validaNota = false; 
                             do{
                                 printf("\nNota %d atual: %.2lf\n Nova nota: ", (i+1), aluno[indice].notas[i]);
-                                scanf("%lf", &novaNota);
+                                novaNota = LerDouble();
                                 if (VerificarNota(novaNota)){
                                     aluno[indice].notas[i] = novaNota;
                                     validaNota = true;
@@ -358,9 +391,7 @@ void EditarAluno(Aluno *aluno, int indice){
                         }
                         printf("Situacao atual: %s\n", aluno[indice].situacao); 
                         
-                        LimparBufferEntrada();
-                        printf("\nPressione Enter para continuar...");
-                        getchar();
+                        Pausar();
                         LimparTela();
                         
                         break;            
@@ -375,9 +406,7 @@ void EditarAluno(Aluno *aluno, int indice){
                     default:{
                         printf("Digite uma opcao valida!");
                         
-                        LimparBufferEntrada();
-                        printf("\nPressione Enter para continuar...");
-                        getchar();
+                        Pausar();
                         LimparTela();
 
                         break;
@@ -399,9 +428,7 @@ void EditarAluno(Aluno *aluno, int indice){
             LimparTela();
             printf("Digite uma opcao valida!");
             
-            LimparBufferEntrada();
-            printf("\nPressione Enter para continuar...");
-            getchar();
+            Pausar();
             LimparTela();
             break;
         }
@@ -429,18 +456,18 @@ bool RemoverAluno(Aluno *aluno, int *alunosCadastrados, int matricula){
 }
 
 //painel meramente ilustrativo para mostrar as funcionalidades
-void painel(){
+void painel(void){
     printf("\n[1] Cadastrar aluno\n [2] Listar Alunos\n [3]Buscar aluno pela matricula\n [4]Editar um aluno\n [5]Remover aluno\n [0]Sair\n Digite qual acao voce deseja realizar: ");
 }
 
-int main(){
+int main(void){
     //iniciei os vetores dinamicos
     int resp = 0, alunosCadastrados = 0, capacidade = 2, indice, matriculaBusca;
 
     Aluno *aluno = malloc(capacidade * sizeof(Aluno));
 
     if (aluno == NULL){
-        printf("[ERRO] Não há mais capacidade!");
+        printf("[ERRO] Nao ha mais capacidade!");
         return 1;
     }
     
@@ -448,7 +475,7 @@ int main(){
     do{
         painel();
 
-        scanf("%d", &resp);
+        resp = LerInt();
 
         switch (resp){
             case 1:{
@@ -456,10 +483,12 @@ int main(){
                 int qtd;
 
                 printf("Quantos alunos deseja cadastrar? ");
-                scanf("%d", &qtd);
+                qtd = LerInt();
                 
                 if (qtd <= 0){
-                    printf("[ERRO] Impossivel cadastrar esta quantidade de alunos!!");
+                    printf("[ERRO] Impossivel cadastrar esta quantidade de alunos!!\n");
+                    Pausar();
+                    LimparTela();
                     break;
                 }
                 
@@ -476,15 +505,15 @@ int main(){
             case 2:
                 LimparTela();
                 if (alunosCadastrados <= 0){
-                    printf("Nao ha alunos cadastrados para listar");
+                    printf("Nao ha alunos cadastrados para listar\n");
+                    Pausar();
+                    LimparTela();
                     break;
                 }
                 
                 ListarAlunos(aluno, alunosCadastrados);
 
-                LimparBufferEntrada();
-                printf("\nPressione Enter para continuar...");
-                getchar();
+                Pausar();
                 LimparTela();
 
                 break;
@@ -493,11 +522,13 @@ int main(){
                 LimparTela();
 
                 if (alunosCadastrados <= 0){
-                    printf("Nao ha alunos cadastrados ainda!");
+                    printf("Nao ha alunos cadastrados ainda!\n");
+                    Pausar();
+                    LimparTela();
                     break;
                 }
                 printf("Digite a matricula do aluno que deseja encontrar: ");
-                scanf("%d", &matriculaBusca);
+                matriculaBusca = LerInt();
                 
                 indice = BuscarAluno(aluno, alunosCadastrados, matriculaBusca);
                 if (indice != -1){
@@ -509,9 +540,7 @@ int main(){
                     printf("\nAluno nao encontrado!\n");
                 }
                 
-                LimparBufferEntrada();
-                printf("\nPressione Enter para continuar...");
-                getchar();
+                Pausar();
                 LimparTela();
                 
                 break;
@@ -520,23 +549,24 @@ int main(){
             case 4:{
                 LimparTela();
                 if (alunosCadastrados <= 0){
-                    printf("Não ha alunos cadastrados ainda!");
+                    printf("Nao ha alunos cadastrados ainda!\n");
+                    Pausar();
+                    LimparTela();
                     break;
                 }
                     
                 printf("Digite a matricula do aluno que deseja editar: ");
-                scanf("%d", &matriculaBusca);
+                matriculaBusca = LerInt();
                 
                 indice = BuscarAluno(aluno, alunosCadastrados, matriculaBusca);
 
                 if (indice != -1){
                     EditarAluno(aluno, indice);
                 }else{
-                    printf("Aluno nao encontrado!");
+                    printf("Aluno nao encontrado!\n");
+                    Pausar();
                 }
                 
-                printf("\nPressione Enter para continuar...");
-                getchar();
                 LimparTela();
 
                 break;
@@ -547,14 +577,14 @@ int main(){
 
                 if (alunosCadastrados <= 0){
                     printf("Nao ha alunos cadastrados para remover!\n");
-                    printf("\nPressione Enter para continuar...");
-                    getchar();
+                    Pausar();
+                    LimparTela();
                     break;
                 }
 
                 int matriculaRemover;
                 printf("Digite a matricula do aluno que deseja remover: ");
-                scanf("%d", &matriculaRemover);
+                matriculaRemover = LerInt();
 
                 if (RemoverAluno(aluno, &alunosCadastrados, matriculaRemover)){
                     printf("\nAluno removido com sucesso!\n");
@@ -562,9 +592,8 @@ int main(){
                     printf("\nAluno nao encontrado!\n");
                 }
                 
-                LimparBufferEntrada();
-                printf("\nPressione Enter para continuar...");
-                getchar();
+                Pausar();
+                LimparTela();
                 break;            
             }
 
@@ -577,10 +606,8 @@ int main(){
 
             default:{
                 printf("Digite uma opcao valida!");
-                
-                LimparBufferEntrada();
-                printf("\nPressione Enter para continuar...");
-                getchar();
+    
+                Pausar();
                 LimparTela();
 
                 break;
